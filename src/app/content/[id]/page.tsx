@@ -17,16 +17,20 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { AlertCircle, Lock, MessageSquare } from "lucide-react";
+import { AlertCircle, ChevronRight, Lock, MessageSquare, Send } from "lucide-react";
 import { toast } from "sonner";
 
 const statusLabels: Record<string, string> = {
   draft: "下書き", pending_review: "レビュー待ち", in_review: "レビュー中",
   approved: "承認済み", rejected: "差し戻し", published: "公開済み",
 };
-const statusVariants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-  draft: "outline", pending_review: "secondary", in_review: "outline",
-  approved: "default", rejected: "destructive", published: "default",
+const statusStyles: Record<string, string> = {
+  draft: "bg-slate-50 text-slate-600 border-slate-200",
+  pending_review: "bg-amber-50 text-amber-700 border-amber-200",
+  in_review: "bg-blue-50 text-blue-700 border-blue-200",
+  approved: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  rejected: "bg-red-50 text-red-700 border-red-200",
+  published: "bg-teal-50 text-teal-700 border-teal-200",
 };
 const channelLabels: Record<string, string> = { rakuten: "楽天市場", amazon: "Amazon", own_ec: "自社EC" };
 
@@ -43,7 +47,12 @@ interface ContentDetail {
 }
 
 const actionLabels: Record<string, string> = { submitted: "提出", approved: "承認", rejected: "差し戻し", comment: "コメント" };
-const actionVariants: Record<string, "default" | "secondary" | "destructive" | "outline"> = { submitted: "secondary", approved: "default", rejected: "destructive", comment: "outline" };
+const actionStyles: Record<string, string> = {
+  submitted: "bg-blue-50 text-blue-700 border-blue-200",
+  approved: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  rejected: "bg-red-50 text-red-700 border-red-200",
+  comment: "bg-slate-50 text-slate-600 border-slate-200",
+};
 
 export default function ContentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -65,22 +74,38 @@ export default function ContentDetailPage({ params }: { params: Promise<{ id: st
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  if (error) return (<div className="space-y-4"><Alert variant="destructive"><AlertCircle className="size-4" /><AlertDescription>コンテンツの読み込みに失敗しました。</AlertDescription></Alert><Button variant="outline" onClick={fetchData}>リトライ</Button></div>);
-  if (loading || !data) return (<div className="space-y-4"><Skeleton className="h-6 w-64" /><div className="grid grid-cols-1 gap-4 lg:grid-cols-5"><Skeleton className="h-[300px] lg:col-span-3" /><Skeleton className="h-[200px] lg:col-span-2" /></div></div>);
+  if (error) return (
+    <div className="space-y-4">
+      <Alert variant="destructive"><AlertCircle className="size-4" /><AlertDescription>コンテンツの読み込みに失敗しました。</AlertDescription></Alert>
+      <Button variant="outline" onClick={fetchData}>リトライ</Button>
+    </div>
+  );
+  if (loading || !data) return (
+    <div className="space-y-4">
+      <Skeleton className="h-6 w-64" />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+        <Skeleton className="h-[300px] lg:col-span-3 rounded-xl" />
+        <Skeleton className="h-[200px] lg:col-span-2 rounded-xl" />
+      </div>
+    </div>
+  );
 
   const handleApprove = () => { toast.success("コンテンツを承認しました"); };
   const handleReject = () => { toast("コンテンツを差し戻しました"); setShowRejectDialog(false); setRejectReason(""); };
   const handleComment = () => { if (comment.trim()) { toast.success("レビューコメントを送信しました"); setComment(""); } };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/" className="hover:underline">ダッシュボード</Link><span>/</span>
-        <Link href="/queue" className="hover:underline">承認キュー</Link><span>/</span>
-        <span className="text-foreground">コンテンツ詳細</span>
-      </div>
+    <div className="space-y-5">
+      {/* Breadcrumb */}
+      <nav className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <Link href="/" className="hover:text-foreground transition-colors">ダッシュボード</Link>
+        <ChevronRight className="size-3.5" />
+        <Link href="/queue" className="hover:text-foreground transition-colors">承認キュー</Link>
+        <ChevronRight className="size-3.5" />
+        <span className="text-foreground font-medium">コンテンツ詳細</span>
+      </nav>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
         {/* Main content */}
         <div className="lg:col-span-3 space-y-4">
           <Tabs defaultValue="content">
@@ -89,9 +114,11 @@ export default function ContentDetailPage({ params }: { params: Promise<{ id: st
               <TabsTrigger value="diff">変更差分</TabsTrigger>
               <TabsTrigger value="history">レビュー履歴</TabsTrigger>
             </TabsList>
-            <TabsContent value="content" className="space-y-4">
-              <Card>
-                <CardHeader><CardTitle className="text-base">{data.title}</CardTitle></CardHeader>
+            <TabsContent value="content" className="space-y-4 mt-4">
+              <Card className="border-border/60 shadow-sm">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base font-semibold">{data.title}</CardTitle>
+                </CardHeader>
                 <CardContent className="space-y-4">
                   {data.violations.length > 0 && (
                     <Alert variant="destructive">
@@ -103,8 +130,8 @@ export default function ContentDetailPage({ params }: { params: Promise<{ id: st
                   )}
                   <p className="text-sm leading-relaxed whitespace-pre-wrap">{data.body}</p>
                   {data.brand_rule?.fixed_text_blocks.map((block, i) => (
-                    <Card key={i} className="bg-muted/50">
-                      <CardContent className="flex items-start gap-2 py-3">
+                    <Card key={i} className="bg-muted/30 border-border/40">
+                      <CardContent className="flex items-start gap-2.5 py-3">
                         <Tooltip>
                           <TooltipTrigger><Lock className="size-4 text-muted-foreground mt-0.5" /></TooltipTrigger>
                           <TooltipContent>この部分は法的要件のため編集できません</TooltipContent>
@@ -119,32 +146,48 @@ export default function ContentDetailPage({ params }: { params: Promise<{ id: st
                 </CardContent>
               </Card>
             </TabsContent>
-            <TabsContent value="diff">
-              <Card><CardContent className="py-6"><p className="text-sm text-muted-foreground">バージョン{data.version}の変更差分です。</p><div className="mt-3 rounded bg-green-50 p-3 text-sm border border-green-200"><p className="text-green-800">{data.body}</p></div></CardContent></Card>
+            <TabsContent value="diff" className="mt-4">
+              <Card className="border-border/60 shadow-sm">
+                <CardContent className="py-6">
+                  <p className="text-sm text-muted-foreground mb-3">バージョン{data.version}の変更差分です。</p>
+                  <div className="rounded-lg bg-emerald-50 p-4 text-sm border border-emerald-200">
+                    <p className="text-emerald-800">{data.body}</p>
+                  </div>
+                </CardContent>
+              </Card>
             </TabsContent>
-            <TabsContent value="history">
-              <Card>
+            <TabsContent value="history" className="mt-4">
+              <Card className="border-border/60 shadow-sm">
                 <CardContent className="py-6">
                   {data.review_history.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 py-8 text-muted-foreground"><MessageSquare className="size-10" /><p className="text-sm">このコンテンツにはまだレビュー履歴がありません</p></div>
+                    <div className="flex flex-col items-center gap-3 py-10 text-muted-foreground">
+                      <div className="flex size-14 items-center justify-center rounded-full bg-muted">
+                        <MessageSquare className="size-7" />
+                      </div>
+                      <p className="text-sm">このコンテンツにはまだレビュー履歴がありません</p>
+                    </div>
                   ) : (
                     <ScrollArea className="h-[400px]">
                       <div className="space-y-4">
                         {data.review_history.map((review, i) => (
                           <div key={review.id}>
                             <div className="flex items-start gap-3">
-                              <Avatar className="size-8"><AvatarFallback className="text-xs">{review.actor_name.slice(0, 2)}</AvatarFallback></Avatar>
+                              <Avatar className="size-8 border border-border/60">
+                                <AvatarFallback className="bg-primary/8 text-primary text-[10px] font-semibold">{review.actor_name.slice(0, 2)}</AvatarFallback>
+                              </Avatar>
                               <div className="flex-1 space-y-1">
                                 <div className="flex items-center gap-2">
                                   <span className="text-sm font-medium">{review.actor_name}</span>
-                                  <Badge variant={actionVariants[review.action] ?? "outline"}>{actionLabels[review.action] ?? review.action}</Badge>
+                                  <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${actionStyles[review.action] ?? "bg-slate-50 text-slate-600 border-slate-200"}`}>
+                                    {actionLabels[review.action] ?? review.action}
+                                  </span>
                                   <span className="text-xs text-muted-foreground ml-auto">{new Date(review.acted_at).toLocaleString("ja-JP")}</span>
                                 </div>
-                                {review.comment && <p className="text-sm">{review.comment}</p>}
+                                {review.comment && <p className="text-sm text-foreground/80">{review.comment}</p>}
                                 {review.diff_summary && <p className="text-xs text-muted-foreground">{review.diff_summary}</p>}
                               </div>
                             </div>
-                            {i < data.review_history.length - 1 && <Separator className="mt-4" />}
+                            {i < data.review_history.length - 1 && <Separator className="mt-4 opacity-50" />}
                           </div>
                         ))}
                       </div>
@@ -158,31 +201,57 @@ export default function ContentDetailPage({ params }: { params: Promise<{ id: st
 
         {/* Sidebar info */}
         <div className="lg:col-span-2 space-y-4">
-          <Card className="hover:shadow-md transition-shadow">
-            <CardHeader><CardTitle className="text-base">SKU情報</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm">
+          <Card className="border-border/60 shadow-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base font-semibold">SKU情報</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2.5 text-sm">
               {data.sku && (<>
-                <div className="flex justify-between"><span className="text-muted-foreground">商品名</span><span className="font-medium">{data.sku.product_name}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">商品名</span><span className="font-medium text-right max-w-[60%]">{data.sku.product_name}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">ブランド</span><span>{data.sku.brand}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">カテゴリ</span><span>{data.sku.category}</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">SKUコード</span><span className="font-mono text-xs">{data.sku.sku_code}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">SKUコード</span><span className="font-mono text-xs text-muted-foreground">{data.sku.sku_code}</span></div>
               </>)}
-              <Separator />
-              <div className="flex justify-between"><span className="text-muted-foreground">チャネル</span><Badge variant="outline">{channelLabels[data.channel]}</Badge></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">ステータス</span><Badge variant={statusVariants[data.status]}>{statusLabels[data.status]}</Badge></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">バージョン</span><span>v{data.version}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">文字数</span><span>{data.word_count}文字</span></div>
-              {data.compliance_score !== null && <div className="flex justify-between"><span className="text-muted-foreground">スコア</span><span>{data.compliance_score}%</span></div>}
+              <Separator className="opacity-50" />
+              <div className="flex justify-between items-center"><span className="text-muted-foreground">チャネル</span><Badge variant="outline" className="text-xs font-normal">{channelLabels[data.channel]}</Badge></div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground">ステータス</span>
+                <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusStyles[data.status] ?? "bg-slate-50 text-slate-600 border-slate-200"}`}>
+                  {statusLabels[data.status]}
+                </span>
+              </div>
+              <div className="flex justify-between"><span className="text-muted-foreground">バージョン</span><span className="font-medium">v{data.version}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">文字数</span><span>{data.word_count.toLocaleString()}文字</span></div>
+              {data.compliance_score !== null && (
+                <div className="flex justify-between items-center">
+                  <span className="text-muted-foreground">スコア</span>
+                  <span className={`font-semibold ${data.compliance_score >= 80 ? "text-emerald-600" : data.compliance_score >= 60 ? "text-amber-600" : "text-red-600"}`}>
+                    {data.compliance_score}%
+                  </span>
+                </div>
+              )}
             </CardContent>
           </Card>
 
-          <Card className="hover:shadow-md transition-shadow">
-            <CardHeader><CardTitle className="text-base">レビューアクション</CardTitle></CardHeader>
+          <Card className="border-border/60 shadow-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base font-semibold">レビューアクション</CardTitle>
+            </CardHeader>
             <CardContent className="space-y-3">
-              <Textarea placeholder="レビューコメントを入力..." value={comment} onChange={(e) => setComment(e.target.value)} />
-              <Button className="w-full" size="sm" variant="outline" onClick={handleComment} disabled={!comment.trim()}>コメント送信</Button>
+              <div className="relative">
+                <Textarea placeholder="レビューコメントを入力..." value={comment} onChange={(e) => setComment(e.target.value)} className="min-h-[80px] pr-12 resize-none" />
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="absolute bottom-2 right-2 size-8 text-muted-foreground hover:text-primary"
+                  onClick={handleComment}
+                  disabled={!comment.trim()}
+                >
+                  <Send className="size-4" />
+                </Button>
+              </div>
               <div className="flex gap-2">
-                <Button className="flex-1" onClick={handleApprove}>承認</Button>
+                <Button className="flex-1 shadow-sm" onClick={handleApprove}>承認</Button>
                 <Button className="flex-1" variant="destructive" onClick={() => setShowRejectDialog(true)}>差し戻し</Button>
               </div>
             </CardContent>
